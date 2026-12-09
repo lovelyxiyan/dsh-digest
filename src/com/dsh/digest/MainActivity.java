@@ -80,8 +80,14 @@ public class MainActivity extends Activity {
         sub.setText("到点读一次小米运动健康和屏幕使用时长，交给模型写一句话，推到通知栏。点开就是这里。");
         sub.setTextColor(Color.parseColor("#8FA3B5"));
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        sub.setPadding(0, dp(6), 0, dp(8));
+        sub.setPadding(0, dp(6), 0, dp(2));
         root.addView(sub);
+
+        TextView ver = new TextView(this);
+        ver.setTextColor(Color.parseColor("#5E7285"));
+        ver.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        ver.setText("v" + versionName());
+        root.addView(ver);
 
         status = new TextView(this);
         status.setTextColor(Color.parseColor("#B9C6D2"));
@@ -263,6 +269,15 @@ public class MainActivity extends Activity {
         refresh();
         if (!Config.sp(this).getBoolean("onboarded", false)) {
             timeBtn.post(new Runnable() { public void run() { showOnboard(); } });
+        }
+    }
+
+    private String versionName() {
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return pi.versionName + " (" + pi.versionCode + ")";
+        } catch (Throwable t) {
+            return "?";
         }
     }
 
