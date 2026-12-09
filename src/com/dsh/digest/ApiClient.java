@@ -1,0 +1,126 @@
+package com.dsh.digest;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+
+/** 把数据交给模型，拿一段总结回来。走 OpenAI 兼容的 /chat/completions。 */
+public final class ApiClient {
+
+    private static final String TONE_HINT_SPICY = "这次换个语气：刻薄、冲、不留情面，像被这堆数据气到的人。"
+            + "用短句，多用反问和「你是真行」「这也能心安理得」这类讽刺；可以带口语脏字（他妈的、真服了你这种）；"
+            + "可以笑你在自欺欺人。别给台阶、别安慰、别写鸡汤。"
+            + "最后一句要像命令，逼你明天做一件具体的事。"
+            + "不许攻击外貌、家人、身份，不碰歧视。总长 70~130 字。";
+
+    private static final String SYSTEM = "你是手机上的助手，帮用户写一条「今日总结」。"
+            + "要求：中文，口语，第二人称，90~160 字，2~3 句。"
+            + "必须把数据里的具体数字说出来（走了多少步、睡了多久、屏幕用了多久），数据里没有的那项就别提，不要编。"
+            + "再点出最值得改的一处，给一个明天就能做到的小动作。"
+            + "不吹捧、不上价值、不列清单、不用 markdown 和表格，emoji 最多 1 个。";
+
+    private static String hm(int min) {
+        return min >= 60 ? (min / 60) + " 小时 " + (min % 60) + " 分" : min + " 分";
+    }
+
+    /** 把 JSON 数据翻成人话，模型照着说数字就行。 */
+    private static String brief(JSONObject data) {
+        StringBuilder sb = new StringBuilder();
+        JSONObject h = data.optJSONObject("health");
+        JSONObject u = data.optJSONObject("usage");
+        if (h != null && h.has("steps")) {
+            sb.append("身体数据：").append(h.optInt("steps")).append(" 步");
+            if (h.has("calorie")) sb.append("，").append(h.optInt("calorie")).append(" 千卡");
+            if (h.has("activeMin")) sb.append("，活动 ").append(h.optInt("activeMin")).append(" 分钟");
+            if (h.has("sleepMin")) sb.append("，睡了 ").append(hm(h.optInt("sleepMin")));
+            if (h.has("stress")) sb.append("，压力 ").append(h.optInt("stress"));
+            sb.append("。\n");
+        } else {
+            sb.append("身体数据：今天没采到（小米运动健康没打开过）。\n");
+        }
+        if (u != null && u.has("screenMin") && u.optInt("screenMin") > 0) {
+            sb.append("屏幕使用：").append(hm(u.optInt("screenMin")));
+            JSONArray apps = u.optJSONArray("apps");
+            if (apps != null && apps.length() > 0) {
+                sb.append("，花时间最多的是 ");
+                for (int i = 0; i < Math.min(3, apps.length()); i++) {
+                    JSONObject a = apps.optJSONObject(i);
+                    if (i > 0) sb.append("、");
+                    sb.append(a.optString("name")).append(" ").append(a.optInt("min")).append(" 分钟");
+                }
+            }
+            sb.append("。\n");
+        }
+        return sb.toString();
+    }
+
+    public static String generate(Config s, JSONObject data) throws Exception {
+        if (s.apiKey == null || s.apiKey.trim().isEmpty()) throw new Exception("还没填 API Key");
+        String base = s.baseUrl == null || s.baseUrl.trim().isEmpty() ? "https://api.deepseek.com" : s.baseUrl.trim();
+        if (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        URL url = new URL(base + "/chat/completions");
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        conn.setRequestMethod("POST");
+        conn.setConnectTimeout(20000);
+        conn.setReadTimeout(90000);
+        conn.setDoOutput(true);
+        conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+        conn.setRequestProperty("Authorization", "Bearer " + s.apiKey.trim());
+
+        JSONObject body = new JSONObject();
+        body.put("model", s.model == null || s.model.trim().isEmpty() ? "deepseek-chat" : s.model.trim());
+        body.put("max_tokens", 500);
+        JSONArray messages = new JSONArray();
+        JSONObject sys = new JSONObject();
+        sys.put("role", "system");
+        String system = SYSTEM + ("spicy".equals(s.tone) ? TONE_HINT_SPICY : "");
+        sys.put("content", system);
+        messages.put(sys);
+        JSONObject user = new JSONObject();
+        user.put("role", "user");
+        user.put("content", "今天的实际情况：\n" + brief(data) + "\n写今天的总结，记得把数字说出来。");
+        messages.put(user);
+        body.put("messages", messages);
+
+        OutputStream os = conn.getOutputStream();
+        os.write(body.toString().getBytes(StandardCharsets.UTF_8));
+        os.close();
+
+        int code = conn.getResponseCode();
+        StringBuilder sb = new StringBuilder();
+        BufferedReader br = new BufferedReader(new InputStreamReader(
+                code >= 400 ? conn.getErrorStream() : conn.getInputStream(), StandardCharsets.UTF_8));
+        String line;
+        while ((line = br.readLine()) != null) sb.append(line);
+        br.close();
+        if (code >= 400) throw new Exception("HTTP " + code + " " + sb.toString().substring(0, Math.min(120, sb.length())));
+
+        JSONObject resp = new JSONObject(sb.toString());
+        String text = resp.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content", "");
+        text = text.trim();
+        if (text.isEmpty()) throw new Exception("模型没给内容");
+        return text;
+    }
+
+    public static String fallback(JSONObject data) {
+        JSONObject h = data.optJSONObject("health");
+        JSONObject u = data.optJSONObject("usage");
+        StringBuilder sb = new StringBuilder();
+        if (h != null) {
+            if (h.has("steps")) sb.append("今天 ").append(h.optInt("steps")).append(" 步");
+            if (h.has("sleepMin")) sb.append(sb.length() > 0 ? "，" : "").append("睡了 ").append(h.optInt("sleepMin") / 60).append(" 小时 ").append(h.optInt("sleepMin") % 60).append(" 分");
+        }
+        if (u != null && u.has("screenMin")) {
+            sb.append(sb.length() > 0 ? "，" : "").append("屏幕 ").append(u.optInt("screenMin") / 60).append(" 小时 ").append(u.optInt("screenMin") % 60).append(" 分");
+        }
+        if (sb.length() == 0) sb.append("今天的数据还没采到");
+        sb.append("。模型这次没接上，先把数字放这儿。");
+        return sb.toString();
+    }
+}

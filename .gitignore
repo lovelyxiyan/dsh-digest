@@ -1,0 +1,6 @@
+out/
+classes/
+dex/
+*.apk
+*.keystore
+*.log
