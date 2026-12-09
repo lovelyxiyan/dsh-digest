@@ -27,5 +27,7 @@ if [ ! -f "$KEYSTORE" ]; then
   keytool -genkeypair -keystore "$KEYSTORE" -storepass android -keypass android \
     -alias dsh -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=DSH Digest"
 fi
-apksigner sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android --out dsh-digest.apk aligned.apk
-echo "built: dsh-digest.apk"
+VER=$(grep -o 'android:versionName="[^"]*"' AndroidManifest.xml | head -1 | sed 's/.*="//;s/"$//')
+OUT="dsh-digest-${VER}.apk"
+apksigner sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android --out "$OUT" aligned.apk
+echo "built: $OUT"
