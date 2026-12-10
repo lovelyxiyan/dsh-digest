@@ -15,6 +15,7 @@ public class BootReceiver extends BroadcastReceiver {
             Config s = Config.load(context);
             if (!s.enabled) return;
             Scheduler.scheduleNext(context);
+            Scheduler.scheduleWake(context);
             Logs.add("开机/更新后重新排程 " + s.time);
 
             long lastAt = Config.sp(context).getLong("lastAt", 0);

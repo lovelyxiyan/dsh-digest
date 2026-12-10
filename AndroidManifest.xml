@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.dsh.digest"
-    android:versionCode="5"
-    android:versionName="2.3">
+    android:versionCode="6"
+    android:versionName="2.4">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="29" />
 
@@ -37,6 +37,7 @@
         </activity>
 
         <receiver android:name=".AlarmReceiver" android:exported="false" />
+        <receiver android:name=".WakeReceiver" android:exported="false" />
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

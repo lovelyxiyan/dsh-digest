@@ -14,6 +14,8 @@ public final class Config {
     public boolean enabled = true;
     public boolean autoPop = false;
     public String tone = "normal";
+    public boolean wakeHealth = true;
+    public String wakeTime = "21:50";
 
     public static Config load(Context c) {
         SharedPreferences sp = c.getSharedPreferences(NAME, Context.MODE_PRIVATE);
@@ -25,6 +27,8 @@ public final class Config {
         s.enabled = sp.getBoolean("enabled", true);
         s.autoPop = sp.getBoolean("autoPop", false);
         s.tone = sp.getString("tone", "normal");
+        s.wakeHealth = sp.getBoolean("wakeHealth", true);
+        s.wakeTime = sp.getString("wakeTime", "21:50");
         return s;
     }
 
@@ -37,6 +41,8 @@ public final class Config {
                 .putBoolean("enabled", enabled)
                 .putBoolean("autoPop", autoPop)
                 .putString("tone", tone)
+                .putBoolean("wakeHealth", wakeHealth)
+                .putString("wakeTime", wakeTime)
                 .apply();
     }
 

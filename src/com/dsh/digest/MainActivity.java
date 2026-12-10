@@ -176,6 +176,21 @@ public class MainActivity extends Activity {
         });
         root.addView(save);
 
+        final CheckBox wakeHealth = new CheckBox(this);
+        wakeHealth.setText("每天 " + s.wakeTime + " 唤起小米运动健康同步一次");
+        wakeHealth.setTextColor(Color.parseColor("#D5DEE7"));
+        wakeHealth.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        wakeHealth.setChecked(s.wakeHealth);
+        wakeHealth.setPadding(dp(4), dp(8), 0, dp(4));
+        wakeHealth.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            public void onCheckedChanged(android.widget.CompoundButton v, boolean checked) {
+                s.wakeHealth = checked;
+                s.save(MainActivity.this);
+                Scheduler.scheduleWake(MainActivity.this);
+            }
+        });
+        root.addView(wakeHealth);
+
         final CheckBox autoPop = new CheckBox(this);
         autoPop.setText("生成后直接弹悬浮窗（不用点通知）");
         autoPop.setTextColor(Color.parseColor("#D5DEE7"));
@@ -436,6 +451,7 @@ public class MainActivity extends Activity {
     private void saveAndSchedule() {
         s.save(this);
         if (s.enabled) Scheduler.scheduleNext(this);
+        Scheduler.scheduleWake(this);
         refresh();
     }
 
