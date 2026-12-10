@@ -271,10 +271,10 @@ public class DigestService extends Service {
             JSONObject rec = new JSONObject();
             rec.put("day", Health.dayKey());
             if (h != null) {
-                rec.put("steps", h.optInt("steps"));
-                rec.put("sleepMin", h.optInt("sleepMin"));
-                rec.put("hr", h.optInt("hr"));
-                rec.put("spo2", h.optInt("spo2"));
+                if (h.has("steps") && h.optInt("steps") > 0) rec.put("steps", h.optInt("steps"));
+                if (h.has("sleepMin") && h.optInt("sleepMin") > 0) rec.put("sleepMin", h.optInt("sleepMin"));
+                if (h.has("hr") && h.optInt("hr") > 0) rec.put("hr", h.optInt("hr"));
+                if (h.has("spo2") && h.optInt("spo2") > 0) rec.put("spo2", h.optInt("spo2"));
             }
             if (u != null) rec.put("screenMin", u.optInt("screenMin"));
             JSONArray hist = loadHistory();

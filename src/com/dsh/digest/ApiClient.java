@@ -37,16 +37,18 @@ public final class ApiClient {
         StringBuilder sb = new StringBuilder();
         JSONObject h = data.optJSONObject("health");
         JSONObject u = data.optJSONObject("usage");
-        if (h != null && h.has("steps")) {
-            sb.append("身体数据：").append(h.optInt("steps")).append(" 步");
-            if (h.has("calorie")) sb.append("，").append(h.optInt("calorie")).append(" 千卡");
-            if (h.has("activeMin")) sb.append("，活动 ").append(h.optInt("activeMin")).append(" 分钟");
-            if (h.has("sleepMin")) sb.append("，睡了 ").append(hm(h.optInt("sleepMin")));
-            if (h.has("stress")) sb.append("，压力 ").append(h.optInt("stress"));
-            sb.append("。\n");
-        } else {
-            sb.append("身体数据：今天没采到（小米运动健康没打开过）。\n");
+        boolean any = false;
+        if (h != null) {
+            if (h.has("steps") && h.optInt("steps") > 0) { sb.append("身体数据：").append(h.optInt("steps")).append(" 步"); any = true; }
+            if (h.has("sleepMin") && h.optInt("sleepMin") > 0) {
+                sb.append(any ? "，" : "身体数据：").append("睡了 ").append(hm(h.optInt("sleepMin")));
+                any = true;
+            }
+            if (h.has("hr") && h.optInt("hr") > 0) sb.append("，心率 ").append(h.optInt("hr"));
+            if (h.has("spo2") && h.optInt("spo2") > 0) sb.append("，血氧 ").append(h.optInt("spo2")).append("%");
+            if (any) sb.append("。\n");
         }
+        if (!any) sb.append("身体数据：今天还没采到（小米运动健康没被唤起过）。\n");
         if (extra != null && extra.length() > 0) sb.append(extra);
         if (u != null && u.has("screenMin") && u.optInt("screenMin") > 0) {
             sb.append("屏幕使用：").append(hm(u.optInt("screenMin")));
