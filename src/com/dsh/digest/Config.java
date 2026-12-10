@@ -40,6 +40,15 @@ public final class Config {
                 .apply();
     }
 
+    /** 最近 30 天的数字，JSON 数组字符串。 */
+    public static String historyJson(Context c) {
+        return sp(c).getString("history", "[]");
+    }
+
+    public static void setHistoryJson(Context c, String json) {
+        sp(c).edit().putString("history", json).apply();
+    }
+
     public static SharedPreferences sp(Context c) {
         return c.getSharedPreferences(NAME, Context.MODE_PRIVATE);
     }

@@ -20,17 +20,20 @@ public final class ApiClient {
             + "不许攻击外貌、家人、身份，不碰歧视。总长 70~130 字。";
 
     private static final String SYSTEM = "你是手机上的助手，帮用户写一条「今日总结」。"
-            + "要求：中文，口语，第二人称，90~160 字，2~3 句。"
-            + "必须把数据里的具体数字说出来（走了多少步、睡了多久、屏幕用了多久），数据里没有的那项就别提，不要编。"
-            + "再点出最值得改的一处，给一个明天就能做到的小动作。"
-            + "不吹捧、不上价值、不列清单、不用 markdown 和表格，emoji 最多 1 个。";
+            + "中文，口语，第二人称。必须把数据里的具体数字说出来，数据里没有的别编。"
+            + "按这四块写，中间自然衔接，不要标题、不要列表、不用 markdown："
+            + "① 今天怎么样：步数、睡眠、屏幕时长，跟昨天比是多了还是少了；"
+            + "② 今晚几点睡：按他最近的入睡时间给个具体点位，说清为什么；"
+            + "③ 明天一件事：具体到能照做；"
+            + "④ 这周的趋势：近七天跟上周比，好还是差，一句话。"
+            + "长度 150~300 字，写得像人说话。emoji 最多 1 个。";
 
     private static String hm(int min) {
         return min >= 60 ? (min / 60) + " 小时 " + (min % 60) + " 分" : min + " 分";
     }
 
     /** 把 JSON 数据翻成人话，模型照着说数字就行。 */
-    private static String brief(JSONObject data) {
+    private static String brief(JSONObject data, String extra) {
         StringBuilder sb = new StringBuilder();
         JSONObject h = data.optJSONObject("health");
         JSONObject u = data.optJSONObject("usage");
@@ -44,6 +47,7 @@ public final class ApiClient {
         } else {
             sb.append("身体数据：今天没采到（小米运动健康没打开过）。\n");
         }
+        if (extra != null && extra.length() > 0) sb.append(extra);
         if (u != null && u.has("screenMin") && u.optInt("screenMin") > 0) {
             sb.append("屏幕使用：").append(hm(u.optInt("screenMin")));
             JSONArray apps = u.optJSONArray("apps");
@@ -60,7 +64,7 @@ public final class ApiClient {
         return sb.toString();
     }
 
-    public static String generate(Config s, JSONObject data) throws Exception {
+    public static String generate(Config s, JSONObject data, String extra) throws Exception {
         if (s.apiKey == null || s.apiKey.trim().isEmpty()) throw new Exception("还没填 API Key");
         String base = s.baseUrl == null || s.baseUrl.trim().isEmpty() ? "https://api.deepseek.com" : s.baseUrl.trim();
         if (base.endsWith("/")) base = base.substring(0, base.length() - 1);
@@ -84,7 +88,7 @@ public final class ApiClient {
         messages.put(sys);
         JSONObject user = new JSONObject();
         user.put("role", "user");
-        user.put("content", "今天的实际情况：\n" + brief(data) + "\n写今天的总结，记得把数字说出来。");
+        user.put("content", "今天的实际情况：\n" + brief(data, extra) + "\n按四块写今天的总结。");
         messages.put(user);
         body.put("messages", messages);
 

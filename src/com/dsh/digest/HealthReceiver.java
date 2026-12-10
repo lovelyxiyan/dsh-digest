@@ -25,7 +25,7 @@ public class HealthReceiver extends BroadcastReceiver {
             if (reports != null) {
                 JSONObject o = new JSONObject(reports);
                 JSONObject h = new JSONObject();
-                for (String k : new String[]{"steps", "calorie", "sleepMin", "hr", "spo2", "sleepScore"}) {
+                for (String k : new String[]{"steps", "calorie", "sleepMin", "hr", "spo2", "sleepScore", "sleepStart", "sleepEnd"}) {
                     if (o.has(k)) h.put(k, o.get(k));
                 }
                 h.put("day", Health.dayKey());

@@ -457,7 +457,15 @@ public class MainActivity extends Activity {
         sb.append("日志：").append(Logs.size(this) / 1024).append(" KB（超过 64 KB 自动只留最近一半）").append('\n');
         sb.append("悬浮窗权限：").append(Overlay.canShow(this) ? "已开" : "没开（总结弹不出来）").append('\n');
         JSONObject h = Health.today(this);
-        sb.append("今天的健康数据：").append(h == null ? "还没抓到（打开一次小米运动健康首页）" : h.toString());
+        if (h == null) {
+            sb.append("身体数据：还没抓到（打开一次小米运动健康）");
+        } else {
+            long at = h.optLong("at", 0);
+            String when = at > 0 ? new SimpleDateFormat("HH:mm", Locale.US).format(new Date(at)) : "?";
+            sb.append("身体数据：").append(h.optInt("steps")).append(" 步 · 睡 ")
+              .append(h.optInt("sleepMin") / 60).append(" 小时 ").append(h.optInt("sleepMin") % 60).append(" 分")
+              .append(" · 更新于 ").append(when);
+        }
         status.setText(sb.toString());
 
         long at = Config.sp(this).getLong("lastAt", 0);

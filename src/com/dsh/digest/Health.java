@@ -83,7 +83,7 @@ public final class Health {
         try {
             JSONObject old = today(c);
             if (old != null) {
-                for (String k : new String[]{"sleepMin", "sleepQuality", "hr", "spo2", "stress", "calorie", "activeMin"}) {
+                for (String k : new String[]{"sleepMin", "sleepQuality", "hr", "spo2", "stress", "calorie", "activeMin", "sleepStart", "sleepEnd"}) {
                     if (!o.has(k) && old.has(k)) o.put(k, old.get(k));
                 }
             }

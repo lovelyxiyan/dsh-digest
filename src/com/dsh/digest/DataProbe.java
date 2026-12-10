@@ -68,6 +68,11 @@ public final class DataProbe {
             if (spo2Avg > 0) out.put("spo2", spo2Avg);
             int score = num(sleep, "getScore");
             if (score > 0) out.put("sleepScore", score);
+            long[] se = sleepSpan(sleep);
+            if (se != null) {
+                out.put("sleepStart", se[0]);
+                out.put("sleepEnd", se[1]);
+            }
 
             Intent i = new Intent("com.dsh.digest.HEALTH");
             i.setPackage("com.dsh.digest");
@@ -97,6 +102,38 @@ public final class DataProbe {
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    /** 从睡眠报告里掏入睡和起床时刻（秒）；掏不到就返回 null。 */
+    private static long[] sleepSpan(Object sleep) {
+        if (sleep == null) return null;
+        try {
+            Method listM = sleep.getClass().getMethod("getSegmentList");
+            Object list = listM.invoke(sleep);
+            if (!(list instanceof java.util.List)) return null;
+            java.util.List<?> segs = (java.util.List<?>) list;
+            if (segs.isEmpty()) return null;
+            Object seg = segs.get(0);
+            Long s1 = asLong(seg, "getStartTime");
+            Long s2 = asLong(seg, "getEndTime");
+            if (s1 == null) s1 = asLong(seg, "getStart");
+            if (s2 == null) s2 = asLong(seg, "getEnd");
+            if (s1 == null || s2 == null) return null;
+            long a = s1 > 10_000_000_000L ? s1 / 1000 : s1;
+            long b = s2 > 10_000_000_000L ? s2 / 1000 : s2;
+            return new long[]{a, b};
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static Long asLong(Object o, String getter) {
+        try {
+            Method m = o.getClass().getMethod(getter);
+            Object v = m.invoke(o);
+            if (v instanceof Number) return ((Number) v).longValue();
+        } catch (Throwable ignored) {}
+        return null;
     }
 
     private static int num(Object o, String getter) {
