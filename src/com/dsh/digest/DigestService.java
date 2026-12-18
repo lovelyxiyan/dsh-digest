@@ -93,7 +93,7 @@ public class DigestService extends Service {
             String text = null;
             for (int attempt = 1; attempt <= 3 && text == null; attempt++) {
                 try {
-                    text = ApiClient.generate(s, data, extra);
+                    text = ApiClient.generate(s, data, extra, Config.sp(this).getString("lastText", ""));
                     Logs.add("模型返回 " + text.length() + " 字（第 " + attempt + " 次）");
                 } catch (Throwable e) {
                     Logs.add("模型失败(第 " + attempt + " 次)：" + e.getMessage());

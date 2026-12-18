@@ -14,10 +14,23 @@ import java.nio.charset.StandardCharsets;
 public final class ApiClient {
 
     private static final String TONE_HINT_SPICY = "这次换个语气：刻薄、冲、不留情面，像被这堆数据气到的人。"
-            + "用短句，多用反问和「你是真行」「这也能心安理得」这类讽刺；可以带口语脏字（他妈的、真服了你这种）；"
-            + "可以笑你在自欺欺人。别给台阶、别安慰、别写鸡汤。"
-            + "最后一句要像命令，逼你明天做一件具体的事。"
-            + "不许攻击外貌、家人、身份，不碰歧视。总长 70~130 字。";
+            + "用短句，多用反问和挖苦，可以带口语脏字（他妈的、真服了你这种），可以笑你自欺欺人。"
+            + "别给台阶、别安慰、别写鸡汤。最后一句要像命令，逼你明天做一件具体的事。"
+            + "不许攻击外貌、家人、身份，不碰歧视。";
+
+    /** 每次随机抽一个写法，别天天一个模子。 */
+    private static final String[] SEEDS = {
+            "从一个数字开刀，别先讲道理",
+            "用一句反问开场",
+            "先损一句，再摆数据",
+            "站在旁边看热闹的口气，少用「你」",
+            "把建议放在最前面，再解释为什么",
+            "先讲这周的趋势，再落到今天",
+            "拿昨天的自己当对照，少训人",
+            "从一件小事切入（比如某个 App 的分钟数）"
+    };
+
+    private static final java.util.Random RND = new java.util.Random();
 
     private static final String SYSTEM = "你是手机上的助手，帮用户写一条「今日总结」。"
             + "中文，口语，第二人称。必须把数据里的具体数字说出来，数据里没有的别编。"
@@ -26,7 +39,8 @@ public final class ApiClient {
             + "② 今晚几点睡：按他最近的入睡时间给个具体点位，说清为什么；"
             + "③ 明天一件事：具体到能照做；"
             + "④ 这周的趋势：近七天跟上周比，好还是差，一句话。"
-            + "长度 150~300 字，写得像人说话。emoji 最多 1 个。";
+            + "长度 150~300 字，写得像人说话。emoji 最多 1 个。"
+            + "每次换一种开头和句式，别套用固定口头禅。";
 
     private static String hm(int min) {
         return min >= 60 ? (min / 60) + " 小时 " + (min % 60) + " 分" : min + " 分";
@@ -66,7 +80,7 @@ public final class ApiClient {
         return sb.toString();
     }
 
-    public static String generate(Config s, JSONObject data, String extra) throws Exception {
+    public static String generate(Config s, JSONObject data, String extra, String lastText) throws Exception {
         if (s.apiKey == null || s.apiKey.trim().isEmpty()) throw new Exception("还没填 API Key");
         String base = s.baseUrl == null || s.baseUrl.trim().isEmpty() ? "https://api.deepseek.com" : s.baseUrl.trim();
         if (base.endsWith("/")) base = base.substring(0, base.length() - 1);
@@ -90,7 +104,14 @@ public final class ApiClient {
         messages.put(sys);
         JSONObject user = new JSONObject();
         user.put("role", "user");
-        user.put("content", "今天的实际情况：\n" + brief(data, extra) + "\n按四块写今天的总结。");
+        StringBuilder ut = new StringBuilder();
+        ut.append("今天的实际情况：\n").append(brief(data, extra));
+        if (lastText != null && lastText.trim().length() > 0) {
+            ut.append("\n上一次的总结（这次换个说法，别复用它的开头、句式和口头禅）：\n")
+              .append(lastText.trim().length() > 400 ? lastText.trim().substring(0, 400) : lastText.trim()).append("\n");
+        }
+        ut.append("\n今天的写法：").append(SEEDS[RND.nextInt(SEEDS.length)]).append("\n按四块写今天的总结。");
+        user.put("content", ut.toString());
         messages.put(user);
         body.put("messages", messages);
 
